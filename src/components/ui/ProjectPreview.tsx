@@ -280,6 +280,9 @@ export default function ProjectPreview({
       {variant === "context0" && <Context0Visual />}
       {variant === "atlas" && <AtlasVisual />}
       {variant === "chimera" && <ChimeraVisual />}
+      {variant === "bankai" && (
+        <div className="absolute inset-0 bg-center bg-cover" style={{ backgroundImage: "url(/films/bankai.jpg)" }} />
+      )}
       <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-transparent to-transparent opacity-60" />
     </div>
   );

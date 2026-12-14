@@ -10,6 +10,7 @@ export const portfolio = {
   gpa: "9.36",
   location: "India",
   email: "yashrajsingh231105@gmail.com",
+  profilePhoto: "/images/google-profile.png",
   portrait: "/images/portrait-cutout.png",
   portraitOriginal: "/images/portrait.png",
   about: [

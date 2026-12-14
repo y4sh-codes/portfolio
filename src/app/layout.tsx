@@ -1,14 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
 
 const description =
   "Portfolio of Yashraj Singh — Computer Science student specialising in Artificial Intelligence and Machine Learning, building intelligent systems and practical software products.";
@@ -72,7 +64,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#08090B",
+  themeColor: "#080808",
   colorScheme: "dark",
 };
 
@@ -102,8 +94,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={montserrat.variable}>
-      <body className="font-sans antialiased">
+    <html lang="en">
+      <body>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

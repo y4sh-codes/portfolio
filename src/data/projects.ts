@@ -1,4 +1,5 @@
-export type ProjectVisual = "lopt" | "context0" | "atlas" | "chimera";
+export type ProjectVisual =
+  "lopt" | "context0" | "atlas" | "chimera" | "bankai";
 
 export type Project = {
   id: string;
@@ -29,7 +30,13 @@ export const projects: Project[] = [
     tagline: "Multimodal deepfake detection.",
     description:
       "A multimodal deepfake classification framework that pairs Vision Transformers for image analysis with TimeSformer for video, exposed through a FastAPI backend and a React interface.",
-    tech: ["Python", "PyTorch", "Vision Transformers", "TimeSformer", "FastAPI"],
+    tech: [
+      "Python",
+      "PyTorch",
+      "Vision Transformers",
+      "TimeSformer",
+      "FastAPI",
+    ],
     repo: "https://github.com/y4sh-codes/Lopt",
     demo: "https://lopt-eight.vercel.app/",
     visual: "lopt",
@@ -64,8 +71,25 @@ export const projects: Project[] = [
     tagline: "Clean-label backdoors in DiTs.",
     description:
       "A research project introducing Flow-Anchor Poisoning, a clean-label backdoor attack targeting flow-matching diffusion transformers such as FLUX.1 and Stable Diffusion 3.",
-    tech: ["Python", "PyTorch", "Diffusion Transformers", "Flow Matching", "Jupyter"],
+    tech: [
+      "Python",
+      "PyTorch",
+      "Diffusion Transformers",
+      "Flow Matching",
+      "Jupyter",
+    ],
     repo: "https://github.com/y4sh-codes/Chimera",
     visual: "chimera",
+  },
+  {
+    id: "bankai",
+    index: "05",
+    name: "Bankai",
+    tagline: "Equipment verification for data centers.",
+    description:
+      "I’m building Bankai to help data center crews check equipment before installation. It compares site photos with purchase orders and current drawings, cites the records behind each finding, and turns dictated site notes into updates for a person to approve.",
+    tech: ["TypeScript", "Bun", "SQLite", "MCP"],
+    repo: "https://github.com/y4sh-codes/bankai",
+    visual: "bankai",
   },
 ];
