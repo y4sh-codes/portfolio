@@ -171,6 +171,23 @@ export default function CommandPalette({
     setActiveIndex(0);
   }, [query]);
 
+  const groupedItems = useMemo(() => {
+    const groups: { name: string; id: string; items: { item: CommandItem; idx: number }[] }[] = [];
+    filtered.forEach((item, idx) => {
+      const last = groups[groups.length - 1];
+      if (!last || last.name !== item.group) {
+        groups.push({
+          name: item.group,
+          id: `cmd-group-${item.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          items: [{ item, idx }],
+        });
+      } else {
+        last.items.push({ item, idx });
+      }
+    });
+    return groups;
+  }, [filtered]);
+
   const execute = (item: CommandItem | undefined) => {
     if (!item) return;
     if (item.id !== "copy-email") {
@@ -219,10 +236,14 @@ export default function CommandPalette({
         <input
           ref={inputRef}
           role="combobox"
-          aria-expanded="true"
-          aria-controls="cmd-palette-listbox"
+          aria-expanded={open}
+          aria-controls={
+            open && filtered.length > 0 ? "cmd-palette-listbox" : undefined
+          }
           aria-activedescendant={
-            filtered[activeIndex] ? `cmd-opt-${filtered[activeIndex].id}` : undefined
+            open && filtered[activeIndex]
+              ? `cmd-opt-${filtered[activeIndex].id}`
+              : undefined
           }
           aria-autocomplete="list"
           aria-label="Search commands and projects"
@@ -265,52 +286,59 @@ export default function CommandPalette({
             id="cmd-palette-listbox"
             role="listbox"
             aria-label="Commands"
-            className="space-y-0.5"
+            className="space-y-1"
           >
-            {filtered.map((item, idx) => {
-              const isSelected = idx === activeIndex;
-              const prevGroup = idx > 0 ? filtered[idx - 1].group : null;
-              return (
-                <div key={item.id} role="presentation">
-                  {item.group !== prevGroup && (
-                    <div
-                      aria-hidden="true"
-                      className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle"
-                    >
-                      {item.group}
-                    </div>
-                  )}
-                  <button
-                    id={`cmd-opt-${item.id}`}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => execute(item)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-                      isSelected
-                        ? "bg-paper/[0.08] text-paper"
-                        : "text-muted hover:bg-paper/[0.04] hover:text-paper"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      {renderIcon(item.icon)}
-                      <span className="truncate font-medium">{item.label}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {item.hint && (
-                        <span className="hidden max-w-[200px] truncate font-mono text-[11px] text-subtle sm:inline">
-                          {item.hint}
-                        </span>
-                      )}
-                      {isSelected && (
-                        <CornerDownLeft className="h-3.5 w-3.5 text-accent" />
-                      )}
-                    </span>
-                  </button>
+            {groupedItems.map((group) => (
+              <div
+                key={group.id}
+                role="group"
+                aria-labelledby={group.id}
+                className="space-y-0.5"
+              >
+                <div
+                  id={group.id}
+                  className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle"
+                >
+                  {group.name}
                 </div>
-              );
-            })}
+                {group.items.map(({ item, idx }) => {
+                  const isSelected = idx === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      id={`cmd-opt-${item.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => execute(item)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                        isSelected
+                          ? "bg-paper/[0.08] text-paper"
+                          : "text-muted hover:bg-paper/[0.04] hover:text-paper"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        {renderIcon(item.icon)}
+                        <span className="truncate font-medium">
+                          {item.label}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        {item.hint && (
+                          <span className="hidden max-w-[200px] truncate font-mono text-[11px] text-subtle sm:inline">
+                            {item.hint}
+                          </span>
+                        )}
+                        {isSelected && (
+                          <CornerDownLeft className="h-3.5 w-3.5 text-accent" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>

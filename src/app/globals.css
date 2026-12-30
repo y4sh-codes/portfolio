@@ -322,6 +322,13 @@ dialog.cmd-dialog[open] {
   animation-play-state: paused;
 }
 
+/* Text stroke only on desktop GPUs; mobile uses lightweight translucent fill */
+@media (min-width: 768px) {
+  .kinetic-outline {
+    -webkit-text-stroke: 1px var(--stroke-outline);
+  }
+}
+
 /* Portrait computer-vision scanline sweep on hover (Lopt nod) */
 @keyframes scanlineSweep {
   0% {

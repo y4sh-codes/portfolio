@@ -258,26 +258,29 @@ export default function Home() {
           },
         });
 
-        // Dual-row scrubbed kinetic typography band (opposite, buttery glide)
+        // Dual-row kinetic band: calm, pixel-bounded drift (slow & smooth on mobile)
+        const isSmallViewport = () => window.innerWidth < 768;
         gsap.to(".kinetic-row-left", {
-          xPercent: -18,
+          x: () => (isSmallViewport() ? -75 : -190),
           ease: "none",
           scrollTrigger: {
             trigger: ".kinetic-band",
             start: "top bottom",
             end: "bottom top",
-            scrub: true,
+            scrub: 0.45,
+            invalidateOnRefresh: true,
           },
         });
 
         gsap.to(".kinetic-row-right", {
-          xPercent: 15,
+          x: () => (isSmallViewport() ? 65 : 165),
           ease: "none",
           scrollTrigger: {
             trigger: ".kinetic-band",
             start: "top bottom",
             end: "bottom top",
-            scrub: true,
+            scrub: 0.45,
+            invalidateOnRefresh: true,
           },
         });
 
