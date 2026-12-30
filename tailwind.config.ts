@@ -64,6 +64,10 @@ const config: Config = {
           from: { transform: "translate3d(0, 0, 0)" },
           to: { transform: "translate3d(-50%, 0, 0)" },
         },
+        marqueeReverse: {
+          from: { transform: "translate3d(-50%, 0, 0)" },
+          to: { transform: "translate3d(0, 0, 0)" },
+        },
         pulseDot: {
           "0%, 100%": { transform: "scale(1)", opacity: "0.9" },
           "50%": { transform: "scale(1.8)", opacity: "0" },
@@ -72,6 +76,8 @@ const config: Config = {
       animation: {
         caret: "caret 1.1s steps(1, end) infinite",
         marquee: "marquee 42s linear infinite",
+        "marquee-slow": "marquee 52s linear infinite",
+        "marquee-reverse-slow": "marqueeReverse 60s linear infinite",
         "pulse-dot": "pulseDot 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite",
       },
     },
