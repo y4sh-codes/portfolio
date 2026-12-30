@@ -181,9 +181,9 @@ export default function CustomCursor() {
       <div
         ref={ringRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed left-0 top-0 z-[80] flex items-center justify-center rounded-full border border-paper/30 opacity-0 backdrop-blur-md transition-[width,height,padding] duration-300 ease-outExpo will-change-transform ${
+        className={`pointer-events-none fixed left-0 top-0 z-[80] flex items-center justify-center rounded-full border border-paper/30 opacity-0 transition-[width,height,padding] duration-250 ease-outExpo will-change-transform ${
           label
-            ? "h-8 w-auto min-w-[74px] whitespace-nowrap px-3.5 font-mono text-[10px] font-medium tracking-[0.14em] text-accent shadow-[0_8px_28px_rgba(0,0,0,0.3)]"
+            ? "h-8 w-auto min-w-[74px] whitespace-nowrap px-3.5 font-mono text-[10px] font-medium tracking-[0.14em] text-accent shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
             : "h-9 w-9"
         }`}
       >

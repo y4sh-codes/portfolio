@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
 import AmbientField from "@/components/redesign/AmbientField";
 import CustomCursor from "@/components/redesign/CustomCursor";
 import Preloader from "@/components/redesign/Preloader";
@@ -26,6 +27,7 @@ const SECTION_IDS = ["home", "work", "activity", "stack", "about", "contact"];
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [entered, setEntered] = useState(false);
@@ -38,6 +40,47 @@ export default function Home() {
     const isLight = document.documentElement.classList.contains("light");
     setTheme(isLight ? "light" : "dark");
   }, []);
+
+  // Buttery smooth Lenis inertia scroll synced directly with GSAP ticker + ScrollTrigger
+  useEffect(() => {
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.92,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // Pause Lenis cleanly while modal or command palette is open (and during preloader)
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (!entered || selectedProject !== null || paletteOpen) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [entered, selectedProject, paletteOpen]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -60,7 +103,11 @@ export default function Home() {
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { duration: 1.05 });
+    } else {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, []);
 
   // Global ⌘K / Ctrl+K shortcut for Linux/power-user command palette
@@ -108,8 +155,8 @@ export default function Home() {
             yPercent: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 1.18,
-            stagger: 0.12,
+            duration: 1.15,
+            stagger: 0.11,
             clearProps: "transform",
           },
         ).fromTo(
@@ -118,11 +165,11 @@ export default function Home() {
           {
             y: 0,
             opacity: 1,
-            duration: 1.0,
-            stagger: 0.1,
+            duration: 0.96,
+            stagger: 0.09,
             clearProps: "transform",
           },
-          "-=0.78",
+          "-=0.74",
         );
 
         ScrollTrigger.refresh();
@@ -133,7 +180,7 @@ export default function Home() {
     { scope: containerRef, dependencies: [entered] },
   );
 
-  // Scroll-driven GSAP choreography tuned for silky, unhurried glide
+  // Scroll-driven GSAP choreography (scrub: true works seamlessly with Lenis damping)
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -160,7 +207,7 @@ export default function Home() {
             trigger: containerRef.current,
             start: "top top",
             end: "bottom bottom",
-            scrub: 0.8,
+            scrub: true,
           },
         });
       }
@@ -170,7 +217,7 @@ export default function Home() {
         gsap.set(".hero-line", { yPercent: 112, opacity: 0 });
         gsap.set(".hero-reveal", { y: 26, opacity: 0 });
 
-        // Hero scroll-away depth fade & glow parallax (smooth damped scrub)
+        // Hero scroll-away depth fade & glow parallax (no double-damping with Lenis)
         gsap.to(".hero-portrait", {
           y: 48,
           scale: 0.96,
@@ -180,24 +227,24 @@ export default function Home() {
             trigger: "#home",
             start: "top top",
             end: "bottom top",
-            scrub: 1.2,
+            scrub: true,
           },
         });
 
         gsap.to(".hero-glow", {
           y: 120,
-          scale: 1.2,
-          opacity: 0.35,
+          scale: 1.18,
+          opacity: 0.4,
           ease: "none",
           scrollTrigger: {
             trigger: "#home",
             start: "top top",
             end: "bottom top",
-            scrub: 1.4,
+            scrub: true,
           },
         });
 
-        // Dual-row scrubbed kinetic typography band (opposite, unhurried glide)
+        // Dual-row scrubbed kinetic typography band (opposite, buttery glide)
         gsap.to(".kinetic-row-left", {
           xPercent: -18,
           ease: "none",
@@ -205,7 +252,7 @@ export default function Home() {
             trigger: ".kinetic-band",
             start: "top bottom",
             end: "bottom top",
-            scrub: 1.25,
+            scrub: true,
           },
         });
 
@@ -216,7 +263,7 @@ export default function Home() {
             trigger: ".kinetic-band",
             start: "top bottom",
             end: "bottom top",
-            scrub: 1.25,
+            scrub: true,
           },
         });
 
@@ -230,8 +277,8 @@ export default function Home() {
               {
                 yPercent: 0,
                 opacity: 1,
-                duration: 1.05,
-                stagger: 0.065,
+                duration: 0.98,
+                stagger: 0.06,
                 ease: "power3.out",
                 clearProps: "transform",
                 scrollTrigger: {
@@ -244,7 +291,7 @@ export default function Home() {
           }
         });
 
-        // Faint horizontal kinetic section watermarks scrubbed with scroll
+        // Faint horizontal kinetic section watermarks scrubbed smoothly
         gsap.utils
           .toArray<HTMLElement>(".section-watermark")
           .forEach((watermark) => {
@@ -256,7 +303,7 @@ export default function Home() {
                 trigger: watermark.parentElement,
                 start: "top bottom",
                 end: "bottom top",
-                scrub: 1.35,
+                scrub: true,
               },
             });
           });
@@ -268,7 +315,7 @@ export default function Home() {
             { scaleX: 0 },
             {
               scaleX: 1,
-              duration: 1.25,
+              duration: 1.15,
               ease: "power2.out",
               scrollTrigger: {
                 trigger: line,
@@ -282,9 +329,9 @@ export default function Home() {
         // Section headers & content reveals
         gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((el) => {
           gsap.from(el, {
-            y: 32,
+            y: 30,
             opacity: 0,
-            duration: 1.05,
+            duration: 0.98,
             ease: "power2.out",
             clearProps: "transform",
             scrollTrigger: {
@@ -295,8 +342,8 @@ export default function Home() {
           });
         });
 
-        // Project cards: smooth 3D tilt-in rise + clip-path curtain wipe + video scrub-zoom
-        gsap.set(".project-card", { opacity: 0, y: 46, rotationX: 7 });
+        // Project cards: smooth 3D tilt-in rise + scrubbed inner zoom (zero heavy clip-path thrash)
+        gsap.set(".project-card", { opacity: 0, y: 40, rotationX: 6 });
         ScrollTrigger.batch(".project-card", {
           start: "top 88%",
           once: true,
@@ -305,8 +352,8 @@ export default function Home() {
               y: 0,
               rotationX: 0,
               opacity: 1,
-              duration: 1.1,
-              stagger: 0.14,
+              duration: 1.0,
+              stagger: 0.12,
               ease: "power3.out",
               clearProps: "transform",
               overwrite: true,
@@ -314,59 +361,21 @@ export default function Home() {
           },
         });
 
-        gsap.utils.toArray<HTMLElement>(".project-media").forEach((media) => {
+        gsap.utils.toArray<HTMLElement>(".project-media-inner").forEach((inner) => {
           gsap.fromTo(
-            media,
-            { clipPath: "inset(12% 0% 0% 0% round 12px)" },
+            inner,
+            { scale: 1.09 },
             {
-              clipPath: "inset(0% 0% 0% 0% round 12px)",
-              duration: 1.2,
-              ease: "power3.out",
+              scale: 1.0,
+              ease: "none",
               scrollTrigger: {
-                trigger: media,
-                start: "top 86%",
-                once: true,
+                trigger: inner.parentElement,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
               },
             },
           );
-
-          const inner = media.querySelector<HTMLElement>(".project-media-inner");
-          if (inner) {
-            gsap.fromTo(
-              inner,
-              { scale: 1.1 },
-              {
-                scale: 1.0,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: media,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: 1.25,
-                },
-              },
-            );
-          }
-        });
-
-        // Whisper-soft scroll-velocity skew on project grid (smooth damped settle)
-        const clampSkew = gsap.utils.clamp(-1.05, 1.05);
-        const skewTo = gsap.quickTo(".velocity-skew", "skewY", {
-          duration: 0.58,
-          ease: "power2.out",
-        });
-        const settleSkew = () => skewTo(0);
-        let skewTimer: ReturnType<typeof setTimeout> | null = null;
-
-        ScrollTrigger.create({
-          trigger: "#work",
-          start: "top bottom",
-          end: "bottom top",
-          onUpdate: (self) => {
-            skewTo(clampSkew(self.getVelocity() / -1050));
-            if (skewTimer) clearTimeout(skewTimer);
-            skewTimer = setTimeout(settleSkew, 150);
-          },
         });
 
         // GitHub contribution stat count-ups (smooth unhurried tick)
@@ -381,7 +390,7 @@ export default function Home() {
             onEnter: () => {
               gsap.to(obj, {
                 val: target,
-                duration: 1.65,
+                duration: 1.55,
                 ease: "power2.out",
                 onUpdate: () => {
                   const n = Math.round(obj.val);
@@ -403,8 +412,8 @@ export default function Home() {
             y: 12,
             opacity: 0,
             transformOrigin: "bottom center",
-            duration: 0.78,
-            stagger: { amount: 1.05, from: "start" },
+            duration: 0.72,
+            stagger: { amount: 0.95, from: "start" },
             ease: "power2.out",
             clearProps: "transform",
             scrollTrigger: {
@@ -416,7 +425,7 @@ export default function Home() {
         }
 
         // Stack bento staggered reveal + cascading tool pills
-        gsap.set(".stack-card", { opacity: 0, y: 28 });
+        gsap.set(".stack-card", { opacity: 0, y: 26 });
         ScrollTrigger.batch(".stack-card", {
           start: "top 88%",
           once: true,
@@ -424,8 +433,8 @@ export default function Home() {
             gsap.to(batch, {
               y: 0,
               opacity: 1,
-              duration: 0.96,
-              stagger: 0.11,
+              duration: 0.9,
+              stagger: 0.1,
               ease: "power3.out",
               clearProps: "transform",
               overwrite: true,
@@ -440,9 +449,9 @@ export default function Home() {
                     opacity: 1,
                     y: 0,
                     scale: 1,
-                    duration: 0.62,
-                    stagger: 0.032,
-                    delay: 0.16,
+                    duration: 0.56,
+                    stagger: 0.028,
+                    delay: 0.14,
                     ease: "power2.out",
                     clearProps: "transform",
                   },
@@ -452,7 +461,7 @@ export default function Home() {
           },
         });
 
-        // Rotating geometric reticle in Contact footer scrubbed smoothly with scroll
+        // Rotating geometric reticle in Contact footer scrubbed smoothly with Lenis
         gsap.to(".contact-reticle", {
           rotation: 165,
           ease: "none",
@@ -460,21 +469,21 @@ export default function Home() {
             trigger: "#contact",
             start: "top bottom",
             end: "bottom bottom",
-            scrub: 1.35,
+            scrub: true,
           },
         });
 
-        // Soft ambient scroll-scrubbed emerald horizon aura (replaces WebGL globe)
+        // Soft ambient scroll-scrubbed emerald horizon aura (pure radial-gradient, zero blur filter)
         gsap.to(".scroll-orb", {
-          yPercent: 18,
-          xPercent: -14,
-          scale: 1.15,
+          yPercent: 22,
+          xPercent: -12,
+          scale: 1.12,
           ease: "none",
           scrollTrigger: {
             trigger: containerRef.current,
             start: "top top",
             end: "bottom bottom",
-            scrub: 1.5,
+            scrub: true,
           },
         });
 
@@ -482,10 +491,10 @@ export default function Home() {
         const eduCards = gsap.utils.toArray<HTMLElement>(".edu-card");
         if (eduCards.length) {
           gsap.from(eduCards, {
-            x: -24,
+            x: -22,
             opacity: 0,
-            duration: 0.9,
-            stagger: 0.12,
+            duration: 0.85,
+            stagger: 0.11,
             ease: "power3.out",
             clearProps: "transform",
             scrollTrigger: {
@@ -495,10 +504,6 @@ export default function Home() {
             },
           });
         }
-
-        return () => {
-          if (skewTimer) clearTimeout(skewTimer);
-        };
       });
 
       return () => mm.revert();
@@ -513,10 +518,10 @@ export default function Home() {
     >
       <Preloader onComplete={handlePreloaderComplete} />
       <AmbientField theme={theme} />
-      {/* Whisper-soft scroll-scrubbed ambient glow (zero WebGL overhead) */}
+      {/* Zero-blur pure radial ambient glow (butter-smooth 120fps on every GPU) */}
       <div
         aria-hidden="true"
-        className="scroll-orb pointer-events-none fixed -right-40 top-[18%] z-0 h-[560px] w-[560px] rounded-full bg-accent/[0.045] blur-[150px] will-change-transform"
+        className="scroll-orb scroll-orb-bg pointer-events-none fixed -right-52 top-[10%] z-0 h-[720px] w-[720px] rounded-full will-change-transform"
       />
       <div aria-hidden="true" className="grain-overlay" />
       <CustomCursor />

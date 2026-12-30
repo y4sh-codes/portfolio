@@ -216,7 +216,7 @@ export default function WorkSection({ onSelectProject }: Props) {
           </p>
         </div>
 
-        <div className="velocity-skew grid grid-cols-1 gap-4 will-change-transform md:grid-cols-2 md:gap-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
           {projects.map((project, index) => (
             <ProjectCard
               key={project.id}

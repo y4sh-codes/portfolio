@@ -213,7 +213,7 @@ export default function CommandPalette({
         </kbd>
       </div>
 
-      <div className="max-h-[54vh] overflow-y-auto p-2">
+      <div data-lenis-prevent className="max-h-[54vh] overflow-y-auto p-2">
         {filtered.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-10 font-mono text-xs text-subtle">
             <Code2 className="h-4 w-4" />

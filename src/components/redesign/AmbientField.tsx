@@ -57,7 +57,7 @@ export default function AmbientField({ theme }: Props) {
     };
 
     const seedNodes = () => {
-      const spacing = width < 768 ? 98 : 82;
+      const spacing = width < 768 ? 118 : 98;
       const cols = Math.ceil(width / spacing) + 1;
       const rows = Math.ceil(height / spacing) + 1;
       nodes = [];
@@ -80,7 +80,7 @@ export default function AmbientField({ theme }: Props) {
     };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);

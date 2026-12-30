@@ -26,7 +26,7 @@ export default function KineticBand() {
   return (
     <div
       aria-hidden="true"
-      className="kinetic-band relative overflow-hidden border-y border-line bg-void/50 py-8 backdrop-blur-[2px] sm:py-11"
+      className="kinetic-band relative overflow-hidden border-y border-line bg-void/75 py-8 sm:py-11"
     >
       <div className="space-y-3 sm:space-y-4">
         {/* Solid subtle row drifting left */}

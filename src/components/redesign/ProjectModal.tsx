@@ -53,7 +53,10 @@ export default function ProjectModal({
       }}
     >
       {project && selectedIndex !== null && (
-        <div className="grid max-h-[90dvh] grid-cols-1 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden">
+        <div
+          data-lenis-prevent
+          className="grid max-h-[90dvh] grid-cols-1 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden"
+        >
           {/* Media column */}
           <div className="relative bg-black lg:col-span-7 lg:flex lg:items-center">
             {project.hasVideo !== false ? (

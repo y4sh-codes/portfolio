@@ -83,10 +83,10 @@ export default function HeroSection({ entered, onJump }: Props) {
         aria-hidden="true"
         className="hero-grid pointer-events-none absolute inset-0 z-0"
       />
-      {/* Soft deep emerald radial glow behind hero focal point */}
+      {/* Soft emerald radial glow (pure gradient — zero GPU blur filter cost) */}
       <div
         aria-hidden="true"
-        className="hero-glow pointer-events-none absolute right-[8%] top-[18%] z-0 h-[440px] w-[440px] rounded-full bg-accent/[0.075] blur-[130px] will-change-transform"
+        className="hero-glow hero-glow-bg pointer-events-none absolute right-[4%] top-[10%] z-0 h-[560px] w-[560px] rounded-full will-change-transform"
       />
 
       <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
@@ -218,7 +218,7 @@ export default function HeroSection({ entered, onJump }: Props) {
               className="group relative cursor-pointer overflow-hidden rounded-3xl border border-line bg-surface p-2 shadow-[0_30px_90px_rgba(0,0,0,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent will-change-transform [transform-style:preserve-3d]"
             >
               {/* Dark gallery frame keeps the emerald silhouette razor-sharp in both dark & light modes */}
-              <div className="relative aspect-[864/960] overflow-hidden rounded-2xl bg-[#050807]">
+              <div className="relative aspect-[864/960] overflow-hidden rounded-2xl bg-[#050807] [contain:paint]">
                 {/* Full portrait: crisp glowing outline + shadowed face at rest, full photo on hover/tap */}
                 <Image
                   src={portfolio.silhouettePhoto}

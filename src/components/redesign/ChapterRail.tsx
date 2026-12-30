@@ -22,7 +22,7 @@ export default function ChapterRail({ activeSection, onJump }: Props) {
   return (
     <aside
       aria-label="Chapter progress"
-      className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
+      className="fixed right-3 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
     >
       {CHAPTERS.map((ch) => {
         const active = activeSection === ch.id;
@@ -32,13 +32,13 @@ export default function ChapterRail({ activeSection, onJump }: Props) {
             type="button"
             onClick={() => onJump(ch.id)}
             aria-label={`Jump to ${ch.label}`}
-            className="group flex items-center gap-2.5 py-0.5"
+            className="group flex items-center gap-2 py-0.5"
           >
             <span
-              className={`font-mono text-[10px] tracking-[0.14em] transition-all duration-300 ${
+              className={`rounded-full border border-line bg-void/90 px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] transition-all duration-300 ${
                 active
                   ? "translate-x-0 text-accent opacity-100"
-                  : "translate-x-2 text-subtle opacity-0 group-hover:translate-x-0 group-hover:text-paper group-hover:opacity-100"
+                  : "pointer-events-none translate-x-2 text-subtle opacity-0 group-hover:translate-x-0 group-hover:text-paper group-hover:opacity-100"
               }`}
             >
               {ch.num} {ch.label.toLowerCase()}
