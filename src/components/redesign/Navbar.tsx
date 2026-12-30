@@ -58,7 +58,7 @@ export default function Navbar({
       </div>
 
       <header className="fixed left-0 right-0 top-0 z-50 px-4 pt-4 sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-line bg-void/75 px-3 py-2 backdrop-blur-xl transition-colors duration-300 sm:px-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-line bg-void/85 px-3 py-2 backdrop-blur-md transition-colors duration-300 sm:px-4">
           <button
             type="button"
             onClick={() => onJump("home")}
@@ -147,7 +147,7 @@ export default function Navbar({
         {menuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="mx-auto mt-2 max-w-6xl rounded-2xl border border-line bg-surface/95 p-2 backdrop-blur-xl md:hidden"
+            className="mx-auto mt-2 max-w-6xl rounded-2xl border border-line bg-surface/95 p-2 backdrop-blur-md md:hidden"
           >
             {NAV_ITEMS.map((item) => (
               <button

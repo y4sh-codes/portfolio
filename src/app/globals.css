@@ -184,6 +184,7 @@
 .spotlight-card {
   position: relative;
   overflow: hidden;
+  contain: layout paint;
   background: linear-gradient(
     180deg,
     var(--card-bg-top) 0%,

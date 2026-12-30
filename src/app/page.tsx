@@ -48,11 +48,14 @@ export default function Home() {
     ).matches;
     if (reduced) return;
 
+    // Time-based exponential curve gives identical 60/120/240Hz smoothness
     const lenis = new Lenis({
-      lerp: 0.085,
+      autoRaf: false,
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 0.92,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 0.9,
+      syncTouch: false,
     });
     lenisRef.current = lenis;
 
@@ -255,32 +258,6 @@ export default function Home() {
             start: "top top",
             end: "bottom top",
             scrub: true,
-          },
-        });
-
-        // Dual-row kinetic band: calm, pixel-bounded drift (slow & smooth on mobile)
-        const isSmallViewport = () => window.innerWidth < 768;
-        gsap.to(".kinetic-row-left", {
-          x: () => (isSmallViewport() ? -75 : -190),
-          ease: "none",
-          scrollTrigger: {
-            trigger: ".kinetic-band",
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 0.45,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        gsap.to(".kinetic-row-right", {
-          x: () => (isSmallViewport() ? 65 : 165),
-          ease: "none",
-          scrollTrigger: {
-            trigger: ".kinetic-band",
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 0.45,
-            invalidateOnRefresh: true,
           },
         });
 

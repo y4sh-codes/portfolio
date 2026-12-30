@@ -19,8 +19,8 @@ const ROW_TWO = [
 ];
 
 /**
- * Scroll-scrubbed dual-row kinetic typography interstitial inspired by
- * hsmkrt1996.com & carterogunsola.com. Row 1 drifts left, Row 2 drifts right.
+ * Ambient dual-row auto-scrolling headline ticker (same design, zero scroll lag).
+ * Row 1 drifts continuously left; Row 2 drifts continuously right.
  */
 export default function KineticBand() {
   return (
@@ -29,12 +29,12 @@ export default function KineticBand() {
       className="kinetic-band relative overflow-hidden border-y border-line bg-void/75 py-8 [contain:layout_style_paint] sm:py-11"
     >
       <div className="space-y-3 sm:space-y-4">
-        {/* Solid subtle row drifting slowly left */}
-        <div className="kinetic-row-left flex w-max items-center gap-8 whitespace-nowrap will-change-transform sm:gap-12">
+        {/* Solid subtle row auto-scrolling left */}
+        <div className="marquee-track flex w-max animate-marquee-slow items-center whitespace-nowrap will-change-transform">
           {[...ROW_ONE, ...ROW_ONE].map((item, i) => (
             <span
               key={`r1-${i}`}
-              className="flex items-center gap-8 sm:gap-12"
+              className="flex items-center gap-8 pr-8 sm:gap-12 sm:pr-12"
             >
               <span className="font-sans text-[clamp(1.45rem,3.4vw,3rem)] font-light tracking-[-0.04em] text-paper/80">
                 {item}
@@ -45,11 +45,11 @@ export default function KineticBand() {
         </div>
 
         {/* Hollow hairline-outlined row on desktop; lightweight muted fill on mobile */}
-        <div className="kinetic-row-right -ml-[12%] flex w-max items-center gap-8 whitespace-nowrap will-change-transform sm:-ml-[16%] sm:gap-12">
+        <div className="marquee-track flex w-max animate-marquee-reverse-slow items-center whitespace-nowrap will-change-transform">
           {[...ROW_TWO, ...ROW_TWO].map((item, i) => (
             <span
               key={`r2-${i}`}
-              className="flex items-center gap-8 sm:gap-12"
+              className="flex items-center gap-8 pr-8 sm:gap-12 sm:pr-12"
             >
               <span className="kinetic-outline font-sans text-[clamp(1.45rem,3.4vw,3rem)] font-light tracking-[-0.04em] text-paper/30 md:text-transparent">
                 {item}

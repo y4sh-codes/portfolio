@@ -100,12 +100,14 @@ export default function AmbientField({ theme }: Props) {
       ctx.fillStyle = isDark
         ? "rgba(255, 255, 255, 0.14)"
         : "rgba(18, 20, 23, 0.16)";
+      ctx.beginPath();
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        ctx.beginPath();
-        ctx.arc(n.baseX, n.baseY, n.radius * 0.78, 0, Math.PI * 2);
-        ctx.fill();
+        const r = n.radius * 0.78;
+        ctx.moveTo(n.baseX + r, n.baseY);
+        ctx.arc(n.baseX, n.baseY, r, 0, Math.PI * 2);
       }
+      ctx.fill();
     };
 
     drawStaticRef.current = () => {
@@ -142,16 +144,22 @@ export default function AmbientField({ theme }: Props) {
       const influence = 210;
       const influenceSq = influence * influence;
       const activeNodes: { x: number; y: number; energy: number }[] = [];
-      const scrollWaveOffset = window.scrollY * 0.0055;
+      const hasScrollWave = scrollEnergy > 0.015;
+      const scrollWaveOffset = hasScrollWave ? window.scrollY * 0.0055 : 0;
       const isDark = themeRef.current === "dark";
+
+      // Batch all calm base dots into ONE single GPU fill call (sub-millisecond at 240Hz)
+      ctx.fillStyle = isDark
+        ? `rgba(255, 255, 255, ${Math.min(0.26, 0.11 + scrollEnergy * 0.06).toFixed(3)})`
+        : `rgba(18, 20, 23, ${Math.min(0.24, 0.14 + scrollEnergy * 0.05).toFixed(3)})`;
+      ctx.beginPath();
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        const driftX = Math.sin(t + n.phase) * (4 + scrollEnergy * 5);
-        const waveY =
-          Math.sin(n.baseX * 0.009 + scrollWaveOffset + t) *
-          scrollEnergy *
-          14;
+        const driftX = Math.sin(t + n.phase) * (4 + scrollEnergy * 4);
+        const waveY = hasScrollWave
+          ? Math.sin(n.baseX * 0.009 + scrollWaveOffset + t) * scrollEnergy * 12
+          : 0;
         const driftY = Math.cos(t * 0.8 + n.phase) * 4 + waveY;
 
         let targetX = n.baseX + driftX;
@@ -174,23 +182,26 @@ export default function AmbientField({ theme }: Props) {
         n.x += (targetX - n.x) * 0.11;
         n.y += (targetY - n.y) * 0.11;
 
-        const alpha = 0.08 + energy * 0.65 + scrollEnergy * 0.06;
         if (energy > 0.04) {
           activeNodes.push({ x: n.x, y: n.y, energy });
-          ctx.fillStyle = isDark
-            ? `rgba(60, 230, 166, ${Math.min(0.88, alpha).toFixed(3)})`
-            : `rgba(11, 143, 99, ${Math.min(0.82, alpha).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius + energy * 1.25, 0, Math.PI * 2);
-          ctx.fill();
         } else {
-          ctx.fillStyle = isDark
-            ? `rgba(255, 255, 255, ${Math.min(0.28, alpha).toFixed(3)})`
-            : `rgba(18, 20, 23, ${Math.min(0.24, alpha * 1.25).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, n.radius * 0.78, 0, Math.PI * 2);
-          ctx.fill();
+          const r = n.radius * 0.78;
+          ctx.moveTo(n.x + r, n.y);
+          ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
         }
+      }
+      ctx.fill();
+
+      // Render pointer-energized emerald dots (small handful only)
+      for (let i = 0; i < activeNodes.length; i++) {
+        const a = activeNodes[i];
+        const alpha = Math.min(0.88, 0.14 + a.energy * 0.68);
+        ctx.fillStyle = isDark
+          ? `rgba(60, 230, 166, ${alpha.toFixed(3)})`
+          : `rgba(11, 143, 99, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 1.15 + a.energy * 1.45, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (activeNodes.length > 1) {
