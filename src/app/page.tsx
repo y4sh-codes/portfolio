@@ -1,415 +1,590 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  Mail,
-  Plus,
-} from "lucide-react";
-import { FaGithub, FaXTwitter } from "react-icons/fa6";
-import Image from "next/image";
-import { portfolio } from "@/data/portfolio";
-import { education } from "@/data/education";
-import { projects } from "@/data/projects";
-import { social, socialLinks } from "@/data/social";
-import Thread from "./thread";
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import Lenis from "lenis";
+import AmbientField from "@/components/redesign/AmbientField";
+import CustomCursor from "@/components/redesign/CustomCursor";
+import Preloader from "@/components/redesign/Preloader";
+import Navbar from "@/components/redesign/Navbar";
+import ChapterRail from "@/components/redesign/ChapterRail";
+import HeroSection from "@/components/redesign/HeroSection";
+import KineticBand from "@/components/redesign/KineticBand";
+import WorkSection from "@/components/redesign/WorkSection";
+import ContributionsSection from "@/components/redesign/ContributionsSection";
+import StackSection from "@/components/redesign/StackSection";
+import AboutSection from "@/components/redesign/AboutSection";
+import ContactFooter from "@/components/redesign/ContactFooter";
+import ProjectModal from "@/components/redesign/ProjectModal";
+import CommandPalette from "@/components/redesign/CommandPalette";
 
-const chapters = ["Profile", "Education", "Focus", "Selected work", "Flight"];
-const ids = [
-  "home",
-  "about",
-  "education",
-  "focus",
-  ...projects.map((p) => p.id),
-  "flight",
-  "contact",
-];
-const num = (n: number) => String(n).padStart(2, "0");
-const flightStep = ids.indexOf("flight");
-const chapter = (step: number) =>
-  step >= flightStep ? chapters.length : Math.min(step, 4);
-const projectCount = num(projects.length);
-function Sound({ step }: { step: number }) {
-  const audio = useRef<AudioContext | null>(null);
-  const [playing, setPlaying] = useState(false);
-  useEffect(
-    () => () => {
-      void audio.current?.close();
-    },
-    [],
-  );
-  useEffect(() => {
-    const ctx = audio.current;
-    if (!ctx || !playing) return;
-    const bell = ctx.createOscillator(),
-      volume = ctx.createGain(),
-      now = ctx.currentTime;
-    bell.frequency.value = [220, 330, 440, 493.88, 659.25][step % 5];
-    volume.gain.setValueAtTime(0, now);
-    volume.gain.linearRampToValueAtTime(0.042, now + 0.08);
-    volume.gain.exponentialRampToValueAtTime(0.0001, now + 2);
-    bell.connect(volume).connect(ctx.destination);
-    bell.start();
-    bell.stop(now + 2);
-  }, [step, playing]);
-  async function toggle() {
-    if (!audio.current) {
-      const ctx = (audio.current = new AudioContext());
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
-      [110, 164.81, 220.22, 277.18, 329.63].forEach((frequency, i) => {
-        const tone = ctx.createOscillator(),
-          volume = ctx.createGain(),
-          wave = ctx.createOscillator(),
-          depth = ctx.createGain();
-        tone.frequency.value = frequency;
-        volume.gain.value = depth.gain.value = 0.027 / (1 + i);
-        wave.frequency.value = 0.045 + i * 0.023;
-        wave.connect(depth).connect(volume.gain);
-        tone.connect(volume).connect(gain);
-        wave.start();
-        tone.start();
-      });
-      gain.gain.linearRampToValueAtTime(1, ctx.currentTime + 1);
-    }
-    if (playing) await audio.current.suspend();
-    else await audio.current.resume();
-    setPlaying(!playing);
-  }
-  return (
-    <button id="sound" aria-pressed={playing} onClick={toggle}>
-      <span className="bars">
-        {[6, 13, 20, 10, 15, 6].map((h, i) => (
-          <i key={i} style={{ height: h, animationDelay: -i * 0.17 + "s" }} />
-        ))}
-      </span>
-      Sound {playing ? "on" : "off"}
-    </button>
-  );
-}
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+const SECTION_IDS = ["home", "work", "activity", "stack", "about", "contact"];
 
 export default function Home() {
-  const [showVideo, setShowVideo] = useState(false);
-  const [step, setStep] = useState(0),
-    [selected, setSelected] = useState(0),
-    [expanded, setExpanded] = useState(false);
-  const [entered, setEntered] = useState(false),
-    [ready, setReady] = useState(false);
-  const modal = useRef<HTMLDialogElement>(null);
-  const active = chapter(step),
-    project = projects[selected];
-  function jump(i: number) {
-    document.getElementById(ids[i])?.scrollIntoView();
-  }
+  const containerRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [entered, setEntered] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
+  const [selectedProject, setSelectedProject] = useState<number | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Sync theme state with the pre-hydration class set in layout.tsx
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!entered || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key === "Escape") setExpanded(false);
-      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (d) {
-        if (modal.current?.open)
-          setSelected((i) => (i + d + projects.length) % projects.length);
-        else jump(step + d);
+    const isLight = document.documentElement.classList.contains("light");
+    setTheme(isLight ? "light" : "dark");
+  }, []);
+
+  // Buttery smooth Lenis inertia scroll synced directly with GSAP ticker + ScrollTrigger
+  useEffect(() => {
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.92,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // Pause Lenis cleanly while modal or command palette is open (and during preloader)
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (!entered || selectedProject !== null || paletteOpen) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [entered, selectedProject, paletteOpen]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      document.documentElement.classList.remove("dark", "light");
+      document.documentElement.classList.add(next);
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((meta) => {
+          meta.removeAttribute("media");
+          meta.setAttribute("content", next === "light" ? "#f5f4f0" : "#060708");
+        });
+      try {
+        localStorage.setItem("portfolio-theme", next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }, []);
+
+  const handlePreloaderComplete = useCallback(() => {
+    setEntered(true);
+  }, []);
+
+  const jumpTo = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) {
+      el.scrollIntoView({ behavior: "auto", block: "start" });
+      return;
+    }
+    if (lenisRef.current) {
+      // Ensure Lenis is running if triggered from a stopped state (e.g. CommandPalette)
+      if (entered) lenisRef.current.start();
+      lenisRef.current.scrollTo(el, { duration: 1.05 });
+    } else {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [entered]);
+
+  // Global ⌘K / Ctrl+K shortcut for Linux/power-user command palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
       }
     };
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [step, entered]);
-  function enter(sound: boolean) {
-    if (sound) document.getElementById("sound")?.click();
-    setEntered(true);
-  }
-  return (
-    <>
-      <Thread
-        onStep={setStep}
-        onReady={setReady}
-        active={entered && !showVideo}
-      />
-      {!entered && (
-        <div className="gate" role="dialog" aria-label="Enter portfolio">
-          <div>{ready ? "Best with headphones" : "Loading the journey"}</div>
-          <div className="load">
-            <i />
-          </div>
-          <div>
-            <button disabled={!ready} onClick={() => enter(true)}>
-              Enter with sound
-            </button>
-            <button disabled={!ready} onClick={() => enter(false)}>
-              Enter muted
-            </button>
-          </div>
-        </div>
-      )}
-      <div inert={!entered}>
-        <header>
-          <a className="brand" href="#home">
-            <Image width={32} height={32} src={portfolio.profilePhoto} alt="" />
-            Yashraj Singh
-          </a>
-          <output>
-            {num(active)} <span>/</span> {num(chapters.length)}
-          </output>
-          <Sound step={step} />
-          <button
-            className="index"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            Index <Plus />
-          </button>
-        </header>
-        <nav className={expanded ? "expanded" : ""} aria-label="Chapter index">
-          {chapters.map((title, i) => (
-            <a
-              key={title}
-              href={"#" + ids[i < 4 ? i + 1 : flightStep]}
-              aria-current={i + 1 === active ? "location" : undefined}
-              onClick={() => {
-                setExpanded(false);
-              }}
-            >
-              <span>{num(i + 1)}</span>
-              {title}
-            </a>
-          ))}
-        </nav>
-        <main id="main">
-          {ids.map((id, i) => (
-            <div className="stop" id={id} key={id} />
-          ))}
-          <div className="story">
-            <section>
-              <h1>
-                Yashraj Singh — AI engineer and software developer in India.
-              </h1>
-            </section>
-            <section className="profile">
-              <Image
-                src={portfolio.profilePhoto}
-                width={256}
-                height={256}
-                className="profilePhoto"
-                alt={portfolio.name}
-              />
-              <small>01　 /　 Profile</small>
-              <h2>Yashraj Singh</h2>
-              <p>
-                I’m a Computer Science student in Kolkata, India, specialising
-                in Artificial Intelligence and Machine Learning. I build
-                intelligent systems and the software that puts them to work.
-              </p>
-            </section>
-            <section>
-              <small>02　 /　 Education</small>
-              <h2>My path</h2>
-              <p>
-                {education[2].degree} · {education[2].year}
-                <br />
-                {portfolio.field}
-                <br />
-                {portfolio.university}
-              </p>
-              <div className="grades">
-                {[...education].reverse().map((e) => (
-                  <div key={e.level}>
-                    {e.score}
-                    <span>{e.degree ? "Overall GPA" : e.level}</span>
-                  </div>
-                ))}
-              </div>
-              <aside>{education[0].institution} · Classes 10 & 12</aside>
-            </section>
-            <section>
-              <small>03　 /　 Focus</small>
-              <h2>
-                From model
-                <br />
-                to production
-              </h2>
-              <p>
-                My work spans deep learning, software engineering and the
-                infrastructure behind intelligent systems.
-              </p>
-              <aside>{portfolio.keywords.join("　·　")}</aside>
-            </section>
-            {projects.map((p, i) => (
-              <section key={p.id} className="work">
-                <div className="film-slot">
-                  <button
-                    className="film"
-                    onClick={() => {
-                      setSelected(i);
-                      setShowVideo(true);
-                      modal.current?.showModal();
-                    }}
-                    aria-label={"Explore " + p.name}
-                  >
-                    <video
-                      muted
-                      loop
-                      playsInline
-                      preload="none"
-                      poster={"/films/" + p.id + ".jpg"}
-                      src={"/films/" + p.id + ".mp4"}
-                    />
-                    <span>
-                      View project <ArrowUpRight />
-                    </span>
-                  </button>
-                </div>
-                <div className="caption">
-                  <small>
-                    04　 /　 Selected work　 {p.index} of {projectCount}
-                  </small>
-                  <h2>{p.name}</h2>
-                  <p>{p.tagline}</p>
-                </div>
-              </section>
-            ))}
-            <section>
-              <small>05　 /　 Flight</small>
-              <h2>What’s next?</h2>
-              <p>
-                I’m exploring how to take AI experiments from an idea to a
-                working product. Have a project in mind?
-              </p>
-              <a href="#contact">
-                Get in touch <ArrowDown />
-              </a>
-            </section>
-            <section className="end">
-              <small>AI Engineer　 ·　 Kolkata, India</small>
-              <h2>
-                Let’s build
-                <br />
-                something.
-              </h2>
-              <a href={"mailto:" + portfolio.email}>
-                {portfolio.email} <ArrowUpRight />
-              </a>
-              <footer>
-                {socialLinks.slice(1).map((l) => (
-                  <a key={l.label} href={l.href} target="_blank" rel="noopener">
-                    {l.label}
-                    <ArrowUpRight />
-                  </a>
-                ))}
-              </footer>
-            </section>
-          </div>
-        </main>
-        <div className="rail" aria-hidden>
-          <i />
-        </div>
-        <button
-          className="cue"
-          onClick={() => jump(step === 10 ? 0 : step + 1)}
-        >
-          {step === 10 ? "Begin again" : "Scroll"}
-          {step === 10 ? <ArrowUp /> : <i />}
-        </button>
-        <div className="shortcuts">
-          <a
-            className="social-icon"
-            href={social.x}
-            target="_blank"
-            rel="noopener"
-            aria-label="X (Twitter)"
-          >
-            <FaXTwitter aria-hidden />
-          </a>
-          <a
-            className="social-icon"
-            href={social.github}
-            target="_blank"
-            rel="noopener"
-            aria-label="GitHub"
-          >
-            <FaGithub aria-hidden />
-          </a>
-          <a
-            className="social-icon"
-            href={"mailto:" + social.email}
-            aria-label="Email Yashraj"
-          >
-            <Mail aria-hidden />
-          </a>
-          <a href={step === 10 ? "#home" : "#contact"}>
-            {step === 10 ? "Back to top" : "Contact me"} <ArrowUpRight />
-          </a>
-        </div>
-      </div>
-      <dialog
-        ref={modal}
-        aria-label={project.name}
-        onClose={() => setShowVideo(false)}
-      >
-        <button
-          className="close"
-          aria-label="Close"
-          onClick={() => modal.current?.close()}
-        >
-          <Plus />
-        </button>
-        {showVideo && (
-          <video
-            key={project.id}
-            poster={"/films/" + project.id + ".jpg"}
-            autoPlay
-            muted
-            playsInline
-            loop
-            controls
-            src={"/films/" + project.id + ".mp4"}
-          />
-        )}
-        <div className="details" key={project.id + "-details"}>
-          <small>
-            {project.index} / {projectCount}
-          </small>
-          <h2>{project.name}</h2>
-          <p>{project.description}</p>
-          <aside>{project.tech.join(" · ")}</aside>
-          <footer>
-            <a href={project.repo} target="_blank" rel="noopener">
-              GitHub <ArrowUpRight />
-            </a>
-            {project.demo && (
-              <a href={project.demo} target="_blank" rel="noopener">
-                Live demo <ArrowUpRight />
-              </a>
-            )}
-          </footer>
-          <footer>
-            <button
-              aria-label="Previous project"
-              onClick={() =>
-                setSelected((selected + projects.length - 1) % projects.length)
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Zero-re-render pointer spotlight tracking across all .spotlight-card nodes
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest<HTMLElement>(".spotlight-card");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+    root.addEventListener("pointermove", onMove, { passive: true });
+    return () => root.removeEventListener("pointermove", onMove);
+  }, []);
+
+  // Hero entrance triggered smoothly as preloader shutters part
+  useGSAP(
+    () => {
+      if (!entered) return;
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+        tl.fromTo(
+          ".hero-line",
+          { yPercent: 112, rotationX: -26, opacity: 0 },
+          {
+            yPercent: 0,
+            rotationX: 0,
+            opacity: 1,
+            duration: 1.15,
+            stagger: 0.11,
+            clearProps: "transform",
+          },
+        ).fromTo(
+          ".hero-reveal",
+          { y: 26, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.96,
+            stagger: 0.09,
+            clearProps: "transform",
+          },
+          "-=0.74",
+        );
+
+        ScrollTrigger.refresh();
+      });
+
+      return () => mm.revert();
+    },
+    { scope: containerRef, dependencies: [entered] },
+  );
+
+  // Scroll-driven GSAP choreography (scrub: true works seamlessly with Lenis damping)
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      // Active navigation section tracking
+      SECTION_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 45%",
+          end: "bottom 45%",
+          onEnter: () => setActiveSection(id),
+          onEnterBack: () => setActiveSection(id),
+        });
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // Top scroll progress hairline (only when motion is enabled)
+        if (progressRef.current) {
+          gsap.to(progressRef.current, {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: true,
+            },
+          });
+        }
+
+        // Pre-hide hero lines until preloader shutters open
+        gsap.set(".hero-line", { yPercent: 112, opacity: 0 });
+        gsap.set(".hero-reveal", { y: 26, opacity: 0 });
+
+        // Hero scroll-away depth fade & glow parallax (no double-damping with Lenis)
+        gsap.to(".hero-portrait", {
+          y: 48,
+          scale: 0.96,
+          opacity: 0.72,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#home",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        gsap.to(".hero-glow", {
+          y: 120,
+          scale: 1.18,
+          opacity: 0.4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#home",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        // Dual-row kinetic band: calm, pixel-bounded drift (slow & smooth on mobile)
+        const isSmallViewport = () => window.innerWidth < 768;
+        gsap.to(".kinetic-row-left", {
+          x: () => (isSmallViewport() ? -75 : -190),
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".kinetic-band",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.45,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        gsap.to(".kinetic-row-right", {
+          x: () => (isSmallViewport() ? 65 : 165),
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".kinetic-band",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.45,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // Split-word masked heading cascade on every section
+        gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((section) => {
+          const words = section.querySelectorAll<HTMLElement>(".split-word");
+          if (words.length > 0) {
+            gsap.fromTo(
+              words,
+              { yPercent: 112, opacity: 0 },
+              {
+                yPercent: 0,
+                opacity: 1,
+                duration: 0.98,
+                stagger: 0.06,
+                ease: "power3.out",
+                clearProps: "transform",
+                scrollTrigger: {
+                  trigger: section,
+                  start: "top 86%",
+                  once: true,
+                },
+              },
+            );
+          }
+        });
+
+        // Faint horizontal kinetic section watermarks scrubbed smoothly
+        gsap.utils
+          .toArray<HTMLElement>(".section-watermark")
+          .forEach((watermark) => {
+            const drift = Number(watermark.dataset.drift ?? -8);
+            gsap.to(watermark, {
+              xPercent: drift,
+              ease: "none",
+              scrollTrigger: {
+                trigger: watermark.parentElement,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            });
+          });
+
+        // Self-drawing hairline section dividers
+        gsap.utils.toArray<HTMLElement>(".draw-line").forEach((line) => {
+          gsap.fromTo(
+            line,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              duration: 1.15,
+              ease: "power2.out",
+              scrollTrigger: {
+                trigger: line,
+                start: "top 88%",
+                once: true,
+              },
+            },
+          );
+        });
+
+        // Section headers & content reveals
+        gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((el) => {
+          gsap.from(el, {
+            y: 30,
+            opacity: 0,
+            duration: 0.98,
+            ease: "power2.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 86%",
+              once: true,
+            },
+          });
+        });
+
+        // Project cards: smooth 3D tilt-in rise + scrubbed inner zoom (zero heavy clip-path thrash)
+        gsap.set(".project-card", { opacity: 0, y: 40, rotationX: 6 });
+        ScrollTrigger.batch(".project-card", {
+          start: "top 88%",
+          once: true,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              y: 0,
+              rotationX: 0,
+              opacity: 1,
+              duration: 1.0,
+              stagger: 0.12,
+              ease: "power3.out",
+              clearProps: "transform",
+              overwrite: true,
+            });
+          },
+        });
+
+        gsap.utils.toArray<HTMLElement>(".project-media-inner").forEach((inner) => {
+          gsap.fromTo(
+            inner,
+            { scale: 1.09 },
+            {
+              scale: 1.0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: inner.parentElement,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            },
+          );
+        });
+
+        // GitHub contribution stat count-ups (reads live data-count at enter time)
+        gsap.utils.toArray<HTMLElement>(".stat-counter").forEach((el) => {
+          ScrollTrigger.create({
+            trigger: el,
+            start: "top 86%",
+            once: true,
+            onEnter: () => {
+              const target = Number(el.dataset.count ?? 0);
+              const suffix = el.dataset.suffix ?? "";
+              const obj = { val: 0 };
+              gsap.to(obj, {
+                val: target,
+                duration: 1.55,
+                ease: "power2.out",
+                onUpdate: () => {
+                  const latestTarget = Number(el.dataset.count ?? target);
+                  const ratio = target > 0 ? obj.val / target : 1;
+                  const n = Math.round(latestTarget * ratio);
+                  el.textContent =
+                    suffix === ""
+                      ? n.toLocaleString("en-US")
+                      : `${n}${suffix}`;
+                },
+              });
+            },
+          });
+        });
+
+        // Contribution heatmap 52-column GPU wave ripple
+        const heatmap = document.querySelector<HTMLElement>(".heatmap-grid");
+        if (heatmap) {
+          gsap.from(".heatmap-col", {
+            scaleY: 0.25,
+            y: 12,
+            opacity: 0,
+            transformOrigin: "bottom center",
+            duration: 0.72,
+            stagger: { amount: 0.95, from: "start" },
+            ease: "power2.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: heatmap,
+              start: "top 86%",
+              once: true,
+            },
+          });
+        }
+
+        // Stack bento staggered reveal + cascading tool pills
+        gsap.set(".stack-card", { opacity: 0, y: 26 });
+        ScrollTrigger.batch(".stack-card", {
+          start: "top 88%",
+          once: true,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              y: 0,
+              opacity: 1,
+              duration: 0.9,
+              stagger: 0.1,
+              ease: "power3.out",
+              clearProps: "transform",
+              overwrite: true,
+            });
+            batch.forEach((card) => {
+              const pills = card.querySelectorAll<HTMLElement>(".stack-pill");
+              if (pills.length) {
+                gsap.fromTo(
+                  pills,
+                  { opacity: 0, y: 10, scale: 0.95 },
+                  {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    duration: 0.56,
+                    stagger: 0.028,
+                    delay: 0.14,
+                    ease: "power2.out",
+                    clearProps: "transform",
+                  },
+                );
               }
-            >
-              <ArrowLeft />
-            </button>
-            <button
-              aria-label="Next project"
-              onClick={() => setSelected((selected + 1) % projects.length)}
-            >
-              <ArrowRight />
-            </button>
-          </footer>
+            });
+          },
+        });
+
+        // Rotating geometric reticle in Contact footer scrubbed smoothly with Lenis
+        gsap.to(".contact-reticle", {
+          rotation: 165,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#contact",
+            start: "top bottom",
+            end: "bottom bottom",
+            scrub: true,
+          },
+        });
+
+        // Soft ambient scroll-scrubbed emerald horizon aura (pure radial-gradient, zero blur filter)
+        gsap.to(".scroll-orb", {
+          yPercent: 22,
+          xPercent: -12,
+          scale: 1.12,
+          ease: "none",
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: true,
+          },
+        });
+
+        // Staggered education card slide in About section
+        const eduCards = gsap.utils.toArray<HTMLElement>(".edu-card");
+        if (eduCards.length) {
+          gsap.from(eduCards, {
+            x: -22,
+            opacity: 0,
+            duration: 0.85,
+            stagger: 0.11,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: eduCards[0],
+              start: "top 88%",
+              once: true,
+            },
+          });
+        }
+      });
+
+      return () => mm.revert();
+    },
+    { scope: containerRef },
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative min-h-screen bg-void text-paper transition-colors duration-500"
+    >
+      <Preloader onComplete={handlePreloaderComplete} />
+      <div inert={!entered}>
+        <AmbientField theme={theme} />
+        {/* Zero-blur pure radial ambient glow (butter-smooth 120fps on every GPU) */}
+        <div
+          aria-hidden="true"
+          className="scroll-orb scroll-orb-bg pointer-events-none fixed -right-52 top-[10%] z-0 h-[720px] w-[720px] rounded-full will-change-transform"
+        />
+        <div aria-hidden="true" className="grain-overlay" />
+        <CustomCursor />
+
+        <Navbar
+          activeSection={activeSection}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onJump={jumpTo}
+          onOpenPalette={() => setPaletteOpen(true)}
+          progressRef={progressRef}
+        />
+
+        <ChapterRail activeSection={activeSection} onJump={jumpTo} />
+
+        <main id="main" className="relative z-10">
+          <HeroSection entered={entered} onJump={jumpTo} />
+          <KineticBand />
+          <WorkSection onSelectProject={(i) => setSelectedProject(i)} />
+          <ContributionsSection />
+          <StackSection />
+          <AboutSection />
+        </main>
+
+        <div className="relative z-10">
+          <ContactFooter onJump={jumpTo} />
         </div>
-      </dialog>
-      <svg className="pointer-wake" aria-hidden="true">
-        <path />
-        <path />
-      </svg>
-      <div className="cursor" aria-hidden="true" />
-    </>
+
+        <ProjectModal
+          selectedIndex={selectedProject}
+          onClose={() => setSelectedProject(null)}
+          onChangeIndex={(i) => setSelectedProject(i)}
+        />
+
+        <CommandPalette
+          open={paletteOpen}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onClose={() => setPaletteOpen(false)}
+          onOpenProject={(i) => setSelectedProject(i)}
+          onJump={jumpTo}
+        />
+      </div>
+    </div>
   );
 }
