@@ -54,10 +54,12 @@ export default function MiniTerminal() {
       setInput("");
       return;
     }
-    const output = COMMANDS[cmd] ?? [
-      `zsh: command not found: ${cmd}`,
-      "try: whoami · stack · projects · linux · contact · clear",
-    ];
+    const output = Object.prototype.hasOwnProperty.call(COMMANDS, cmd)
+      ? COMMANDS[cmd]
+      : [
+          `zsh: command not found: ${cmd}`,
+          "try: whoami · stack · projects · linux · contact · clear",
+        ];
     setHistory((prev) => [...prev.slice(-3), { cmd, lines: output }]);
     setInput("");
   };
@@ -79,7 +81,11 @@ export default function MiniTerminal() {
         </div>
 
         {/* Output */}
-        <div className="min-h-[168px] space-y-3 p-4 font-mono text-xs leading-relaxed">
+        <div
+          aria-live="polite"
+          aria-atomic="false"
+          className="min-h-[168px] space-y-3 p-4 font-mono text-xs leading-relaxed"
+        >
           {history.map((entry, idx) => (
             <div key={`${entry.cmd}-${idx}`} className="space-y-1">
               <div className="flex items-center gap-2">
@@ -128,7 +134,7 @@ export default function MiniTerminal() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="type a command (help)..."
               aria-label="Interactive mini terminal input"
-              className="w-full bg-transparent text-paper placeholder:text-subtle focus:outline-none"
+              className="w-full rounded-sm bg-transparent text-paper placeholder:text-subtle focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/65"
             />
           </form>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Command, Menu, Moon, Sun, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { portfolio } from "@/data/portfolio";
 
 const NAV_ITEMS = [
@@ -30,6 +30,19 @@ export default function Navbar({
   progressRef,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <>
@@ -70,6 +83,7 @@ export default function Navbar({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={active ? "location" : undefined}
                   onClick={() => onJump(item.id)}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition-colors ${
                     active
@@ -113,6 +127,7 @@ export default function Navbar({
             </button>
 
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -138,6 +153,7 @@ export default function Navbar({
               <button
                 key={item.id}
                 type="button"
+                aria-current={activeSection === item.id ? "location" : undefined}
                 onClick={() => {
                   onJump(item.id);
                   setMenuOpen(false);

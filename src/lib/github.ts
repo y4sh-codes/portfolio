@@ -108,19 +108,34 @@ export function buildContributionSummary(
   const months: ContributionMonth[] = [];
   let lastMonth = -1;
   weeks.forEach((week, weekIndex) => {
-    const firstValid = week.find((d): d is ContributionDay => d !== null);
-    if (!firstValid) return;
-    const monthNum = Number(firstValid.date.split("-")[1]) - 1;
-    if (monthNum !== lastMonth) {
-      // Avoid crowding labels on the final trailing column.
-      if (
-        months.length === 0 ||
-        weekIndex - months[months.length - 1].weekIndex >= 2
-      ) {
-        months.push({ label: MONTH_NAMES[monthNum], weekIndex });
+    const validDays = week.filter((d): d is ContributionDay => d !== null);
+    if (validDays.length === 0) return;
+
+    // Prefer the week containing the 1st of a month so mid-week starts land in the exact column.
+    const firstOfMonth = validDays.find(
+      (d) => Number(d.date.split("-")[2]) === 1,
+    );
+    const targetDay =
+      firstOfMonth ?? (weekIndex === 0 ? validDays[0] : undefined);
+    if (!targetDay) return;
+
+    const monthNum = Number(targetDay.date.split("-")[1]) - 1;
+    if (monthNum === lastMonth) return;
+
+    // Avoid crowding the initial partial month right next to the 1st of the next month (e.g., Dec 28 vs Jan 1).
+    if (
+      months.length > 0 &&
+      weekIndex - months[months.length - 1].weekIndex < 2
+    ) {
+      if (firstOfMonth && months.length === 1 && months[0].weekIndex === 0) {
+        months[0] = { label: MONTH_NAMES[monthNum], weekIndex };
+        lastMonth = monthNum;
       }
-      lastMonth = monthNum;
+      return;
     }
+
+    months.push({ label: MONTH_NAMES[monthNum], weekIndex });
+    lastMonth = monthNum;
   });
 
   const first = sorted[0]?.date ?? "";

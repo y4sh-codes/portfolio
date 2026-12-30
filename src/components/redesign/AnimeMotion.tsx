@@ -17,7 +17,13 @@ export function AnimeCircuitLine({ className = "" }: { className?: string }) {
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (reduced) return;
+    if (reduced) {
+      el.querySelectorAll<SVGCircleElement>(".anime-node").forEach((node) => {
+        node.style.opacity = "1";
+        node.style.transform = "scale(1)";
+      });
+      return;
+    }
 
     const paths = el.querySelectorAll(".anime-trace");
     const drawables = svg.createDrawable(paths);

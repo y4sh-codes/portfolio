@@ -73,8 +73,8 @@ export default function ContributionsSection() {
     {
       label: "peak day",
       value: summary.peakCount,
-      suffix: " commits",
-      display: `${summary.peakCount} commits`,
+      suffix: " contributions",
+      display: `${summary.peakCount} contributions`,
     },
     {
       label: "longest streak",
@@ -150,12 +150,12 @@ export default function ContributionsSection() {
               <div className="mb-2 flex items-center pl-8">
                 <div
                   className="relative h-4"
-                  style={{ width: `${summary.weeks.length * 14}px` }}
+                  style={{ width: `${summary.weeks.length * 17}px` }}
                 >
                   {summary.months.map((m) => (
                     <span
                       key={`${m.label}-${m.weekIndex}`}
-                      style={{ left: `${m.weekIndex * 14}px` }}
+                      style={{ left: `${m.weekIndex * 17}px` }}
                       className="absolute top-0 font-mono text-[10px] text-subtle"
                     >
                       {m.label}
@@ -166,7 +166,7 @@ export default function ContributionsSection() {
 
               {/* Grid */}
               <div className="flex gap-2">
-                <div className="grid w-6 shrink-0 grid-rows-7 gap-[3px] font-mono text-[9px] leading-none text-subtle">
+                <div className="grid w-6 shrink-0 grid-rows-7 gap-[2px] font-mono text-[9px] leading-none text-subtle">
                   {WEEKDAY_LABELS.map((label, i) => (
                     <span key={i} className="flex items-center">
                       {label}
@@ -175,13 +175,13 @@ export default function ContributionsSection() {
                 </div>
 
                 <div
-                  className="heatmap-grid flex gap-[3px]"
+                  className="heatmap-grid flex gap-[2px]"
                   onMouseLeave={() => setHovered(null)}
                 >
                   {summary.weeks.map((week, wIdx) => (
                     <div
                       key={wIdx}
-                      className="heatmap-col grid grid-rows-7 gap-[3px] will-change-transform"
+                      className="heatmap-col grid grid-rows-7 gap-[2px] will-change-transform"
                     >
                       {week.map((day, dIdx) =>
                         day ? (
@@ -191,12 +191,16 @@ export default function ContributionsSection() {
                             onMouseEnter={() => setHovered(day)}
                             onFocus={() => setHovered(day)}
                             aria-label={`${day.count} contributions on ${formatContributionDate(day.date)}`}
-                            className={`h-[11px] w-[11px] rounded-[2.5px] border transition-transform duration-150 hover:scale-[1.35] focus:scale-[1.35] focus:outline-none ${LEVEL_CLASSES[day.level]}`}
-                          />
+                            className="group flex h-[15px] w-[15px] items-center justify-center rounded-[3px] focus:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-void"
+                          >
+                            <span
+                              className={`block h-[11px] w-[11px] rounded-[2.5px] border transition-transform duration-150 group-hover:scale-[1.25] group-focus-visible:scale-[1.25] ${LEVEL_CLASSES[day.level]}`}
+                            />
+                          </button>
                         ) : (
                           <span
                             key={`empty-${wIdx}-${dIdx}`}
-                            className="h-[11px] w-[11px]"
+                            className="h-[15px] w-[15px]"
                             aria-hidden="true"
                           />
                         ),

@@ -16,7 +16,10 @@ export default function SplitHeading({
   className = "",
 }: Props) {
   const renderLine = (text: string, muted: boolean) => (
-    <span className="flex flex-wrap gap-x-[0.28em] gap-y-[0.04em]">
+    <span
+      aria-hidden="true"
+      className="flex flex-wrap gap-x-[0.28em] gap-y-[0.04em]"
+    >
       {text.split(" ").map((word, idx) => (
         <span key={`${word}-${idx}`} className="reveal-mask">
           <span
@@ -31,8 +34,11 @@ export default function SplitHeading({
     </span>
   );
 
+  const accessibleLabel = [primary, secondary].filter(Boolean).join(" ");
+
   return (
     <h2
+      aria-label={accessibleLabel}
       className={`text-[clamp(2rem,4vw,3.4rem)] font-light leading-[1.08] tracking-[-0.03em] ${className}`}
     >
       {renderLine(primary, false)}

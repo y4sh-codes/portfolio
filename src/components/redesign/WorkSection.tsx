@@ -60,6 +60,7 @@ function ProjectCard({
   }, []);
 
   const handleEnter = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const v = videoRef.current;
     if (!v) return;
     void v.play().catch(() => {

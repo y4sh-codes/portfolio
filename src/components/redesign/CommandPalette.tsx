@@ -47,9 +47,18 @@ export default function CommandPalette({
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -97,14 +106,38 @@ export default function CommandPalette({
       {
         id: "copy-email",
         group: "Actions",
-        label: copied ? "Copied email address" : "Copy email address",
+        label:
+          copyState === "copied"
+            ? "Copied email address"
+            : copyState === "failed"
+              ? "Copy failed — use email link"
+              : "Copy email address",
         hint: portfolio.email,
         keywords: "email copy mail contact",
         icon: "copy",
         action: () => {
-          void navigator.clipboard?.writeText(portfolio.email);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1600);
+          const resetLater = () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => {
+              setCopyState("idle");
+              copyTimerRef.current = null;
+            }, 1600);
+          };
+          if (!navigator.clipboard?.writeText) {
+            setCopyState("failed");
+            resetLater();
+            return;
+          }
+          navigator.clipboard
+            .writeText(portfolio.email)
+            .then(() => {
+              setCopyState("copied");
+              resetLater();
+            })
+            .catch(() => {
+              setCopyState("failed");
+              resetLater();
+            });
         },
       },
       ...socialLinks
@@ -121,7 +154,7 @@ export default function CommandPalette({
     ];
 
     return [...sections, ...projectItems, ...actions];
-  }, [copied, theme, onToggleTheme, onJump, onOpenProject]);
+  }, [copyState, theme, onToggleTheme, onJump, onOpenProject]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -140,10 +173,10 @@ export default function CommandPalette({
 
   const execute = (item: CommandItem | undefined) => {
     if (!item) return;
-    item.action();
     if (item.id !== "copy-email") {
       onClose();
     }
+    item.action();
   };
 
   const renderIcon = (kind: CommandItem["icon"]) => {
@@ -153,7 +186,7 @@ export default function CommandPalette({
       case "link":
         return <ArrowUpRight className="h-4 w-4 text-muted" />;
       case "copy":
-        return copied ? (
+        return copyState === "copied" ? (
           <Check className="h-4 w-4 text-accent" />
         ) : (
           <Copy className="h-4 w-4 text-muted" />
@@ -185,6 +218,14 @@ export default function CommandPalette({
         <Search className="h-4 w-4 shrink-0 text-muted" />
         <input
           ref={inputRef}
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="cmd-palette-listbox"
+          aria-activedescendant={
+            filtered[activeIndex] ? `cmd-opt-${filtered[activeIndex].id}` : undefined
+          }
+          aria-autocomplete="list"
+          aria-label="Search commands and projects"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -220,18 +261,27 @@ export default function CommandPalette({
             <span>no matches for &ldquo;{query}&rdquo;</span>
           </div>
         ) : (
-          <ul role="listbox" className="space-y-0.5">
+          <div
+            id="cmd-palette-listbox"
+            role="listbox"
+            aria-label="Commands"
+            className="space-y-0.5"
+          >
             {filtered.map((item, idx) => {
               const isSelected = idx === activeIndex;
               const prevGroup = idx > 0 ? filtered[idx - 1].group : null;
               return (
-                <li key={item.id}>
+                <div key={item.id} role="presentation">
                   {item.group !== prevGroup && (
-                    <div className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                    <div
+                      aria-hidden="true"
+                      className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-subtle"
+                    >
                       {item.group}
                     </div>
                   )}
                   <button
+                    id={`cmd-opt-${item.id}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
@@ -258,10 +308,10 @@ export default function CommandPalette({
                       )}
                     </span>
                   </button>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
       </div>
 

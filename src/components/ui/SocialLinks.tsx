@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight, Code2, Mail } from "lucide-react";
 import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 import { socialLinks } from "@/data/social";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ const icons = {
   GitHub: FaGithub,
   LinkedIn: FaLinkedinIn,
   X: FaXTwitter,
+  LeetCode: Code2,
 };
 
 export default function SocialLinks({

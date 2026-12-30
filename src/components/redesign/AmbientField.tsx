@@ -13,10 +13,9 @@ type NodePoint = {
 
 /**
  * Ambient neural-filament canvas inspired by p5aholic.me & hsmkrt1996.com.
- * - Sparse obsidian dot-lattice with soft drift
- * - Pointer attracts subtle emerald synaptic filaments (local neighborhood only)
- * - Scroll velocity sends a whisper-soft vertical wave through the lattice
- * - Pauses off-tab and falls back cleanly under prefers-reduced-motion
+ * - Live-subscribes to prefers-reduced-motion changes
+ * - Theme-aware static fallback redraws immediately on theme toggle
+ * - Pauses off-tab and caps DPR for silky 60-120fps scrolling
  */
 type Props = {
   theme: "dark" | "light";
@@ -25,9 +24,12 @@ type Props = {
 export default function AmbientField({ theme }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const themeRef = useRef<"dark" | "light">(theme);
+  const drawStaticRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     themeRef.current = theme;
+    // Redraw static reduced-motion canvas immediately when theme changes
+    drawStaticRef.current?.();
   }, [theme]);
 
   useEffect(() => {
@@ -36,9 +38,7 @@ export default function AmbientField({ theme }: Props) {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let width = 0;
     let height = 0;
@@ -47,6 +47,7 @@ export default function AmbientField({ theme }: Props) {
     let nodes: NodePoint[] = [];
     let scrollEnergy = 0;
     let lastScrollY = window.scrollY;
+    let animating = false;
 
     const pointer = {
       tx: -9999,
@@ -80,7 +81,9 @@ export default function AmbientField({ theme }: Props) {
     };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const isLowEnd =
+        window.innerWidth < 768 || (navigator.hardwareConcurrency ?? 4) <= 4;
+      dpr = Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.25 : 2);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -93,28 +96,21 @@ export default function AmbientField({ theme }: Props) {
 
     const drawStatic = () => {
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      const isDark = themeRef.current === "dark";
+      ctx.fillStyle = isDark
+        ? "rgba(255, 255, 255, 0.14)"
+        : "rgba(18, 20, 23, 0.16)";
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         ctx.beginPath();
-        ctx.arc(n.baseX, n.baseY, n.radius * 0.75, 0, Math.PI * 2);
+        ctx.arc(n.baseX, n.baseY, n.radius * 0.78, 0, Math.PI * 2);
         ctx.fill();
       }
     };
 
-    resize();
-
-    if (reducedMotion) {
-      drawStatic();
-      const onStaticResize = () => {
-        resize();
-        drawStatic();
-      };
-      window.addEventListener("resize", onStaticResize);
-      return () => {
-        window.removeEventListener("resize", onStaticResize);
-      };
-    }
+    drawStaticRef.current = () => {
+      if (motionMq.matches) drawStatic();
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -135,6 +131,7 @@ export default function AmbientField({ theme }: Props) {
     };
 
     const render = (time: number) => {
+      if (!animating) return;
       const t = time * 0.0006;
       pointer.x += (pointer.tx - pointer.x) * 0.085;
       pointer.y += (pointer.ty - pointer.y) * 0.085;
@@ -146,6 +143,7 @@ export default function AmbientField({ theme }: Props) {
       const influenceSq = influence * influence;
       const activeNodes: { x: number; y: number; energy: number }[] = [];
       const scrollWaveOffset = window.scrollY * 0.0055;
+      const isDark = themeRef.current === "dark";
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
@@ -176,7 +174,6 @@ export default function AmbientField({ theme }: Props) {
         n.x += (targetX - n.x) * 0.11;
         n.y += (targetY - n.y) * 0.11;
 
-        const isDark = themeRef.current === "dark";
         const alpha = 0.08 + energy * 0.65 + scrollEnergy * 0.06;
         if (energy > 0.04) {
           activeNodes.push({ x: n.x, y: n.y, energy });
@@ -196,9 +193,7 @@ export default function AmbientField({ theme }: Props) {
         }
       }
 
-      // Synaptic filaments ONLY among pointer-energized nodes (fast O(k^2), tiny k)
       if (activeNodes.length > 1) {
-        const isDark = themeRef.current === "dark";
         const linkDist = 135;
         const linkDistSq = linkDist * linkDist;
         ctx.lineWidth = 0.85;
@@ -229,7 +224,32 @@ export default function AmbientField({ theme }: Props) {
       rafId = requestAnimationFrame(render);
     };
 
+    const startAnimation = () => {
+      if (animating) return;
+      animating = true;
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      document.addEventListener("pointerleave", onPointerLeave);
+      if (!document.hidden) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const stopAnimation = () => {
+      animating = false;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerleave", onPointerLeave);
+    };
+
+    const onResize = () => {
+      resize();
+      if (motionMq.matches) drawStatic();
+    };
+
     const onVisibility = () => {
+      if (!animating) return;
       if (document.hidden) {
         cancelAnimationFrame(rafId);
       } else {
@@ -237,21 +257,32 @@ export default function AmbientField({ theme }: Props) {
       }
     };
 
-    window.addEventListener("resize", resize);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    document.addEventListener("pointerleave", onPointerLeave);
-    document.addEventListener("visibilitychange", onVisibility);
+    const onMotionChange = () => {
+      if (motionMq.matches) {
+        stopAnimation();
+        drawStatic();
+      } else {
+        startAnimation();
+      }
+    };
 
-    rafId = requestAnimationFrame(render);
+    resize();
+    if (motionMq.matches) {
+      drawStatic();
+    } else {
+      startAnimation();
+    }
+
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibility);
+    motionMq.addEventListener("change", onMotionChange);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onPointerMove);
-      document.removeEventListener("pointerleave", onPointerLeave);
+      drawStaticRef.current = null;
+      stopAnimation();
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
+      motionMq.removeEventListener("change", onMotionChange);
     };
   }, []);
 

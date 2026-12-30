@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import SplitHeading from "./SplitHeading";
 
@@ -26,6 +28,8 @@ const MARQUEE_ITEMS = [
 ];
 
 export default function StackSection() {
+  const [marqueePaused, setMarqueePaused] = useState(false);
+
   return (
     <section
       id="stack"
@@ -90,19 +94,41 @@ export default function StackSection() {
           ))}
         </div>
 
-        {/* Quiet infinite marquee strip */}
-        <div
-          aria-hidden="true"
-          className="relative mt-10 overflow-hidden rounded-full border border-line bg-surface/50 py-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
-        >
-          <div className="marquee-track flex w-max animate-marquee items-center gap-8 px-4 font-mono text-xs tracking-wide text-subtle">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-              <span key={`${item}-${idx}`} className="flex items-center gap-8">
-                <span className="whitespace-nowrap">{item}</span>
-                <span className="h-1 w-1 rounded-full bg-accent/45" />
-              </span>
-            ))}
+        {/* Quiet infinite marquee strip with accessible pause control */}
+        <div className="mt-10 flex items-center gap-2.5">
+          <div
+            aria-hidden="true"
+            className="relative flex-1 overflow-hidden rounded-full border border-line bg-surface/50 py-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+          >
+            <div
+              className="marquee-track flex w-max animate-marquee items-center gap-8 px-4 font-mono text-xs tracking-wide text-subtle"
+              style={
+                marqueePaused ? { animationPlayState: "paused" } : undefined
+              }
+            >
+              {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+                <span key={`${item}-${idx}`} className="flex items-center gap-8">
+                  <span className="whitespace-nowrap">{item}</span>
+                  <span className="h-1 w-1 rounded-full bg-accent/45" />
+                </span>
+              ))}
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMarqueePaused((p) => !p)}
+            aria-pressed={marqueePaused}
+            aria-label={
+              marqueePaused ? "Resume tech marquee" : "Pause tech marquee"
+            }
+            className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-muted transition-colors hover:text-paper focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          >
+            {marqueePaused ? (
+              <Play className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Pause className="h-3.5 w-3.5" />
+            )}
+          </button>
         </div>
       </div>
     </section>

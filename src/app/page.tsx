@@ -62,7 +62,6 @@ export default function Home() {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
 
     return () => {
       gsap.ticker.remove(tick);
@@ -87,6 +86,12 @@ export default function Home() {
       const next = prev === "dark" ? "light" : "dark";
       document.documentElement.classList.remove("dark", "light");
       document.documentElement.classList.add(next);
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((meta) => {
+          meta.removeAttribute("media");
+          meta.setAttribute("content", next === "light" ? "#f5f4f0" : "#060708");
+        });
       try {
         localStorage.setItem("portfolio-theme", next);
       } catch {
@@ -103,12 +108,21 @@ export default function Home() {
   const jumpTo = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) {
+      el.scrollIntoView({ behavior: "auto", block: "start" });
+      return;
+    }
     if (lenisRef.current) {
+      // Ensure Lenis is running if triggered from a stopped state (e.g. CommandPalette)
+      if (entered) lenisRef.current.start();
       lenisRef.current.scrollTo(el, { duration: 1.05 });
     } else {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, []);
+  }, [entered]);
 
   // Global ⌘K / Ctrl+K shortcut for Linux/power-user command palette
   useEffect(() => {
@@ -198,21 +212,21 @@ export default function Home() {
         });
       });
 
-      // Top scroll progress hairline
-      if (progressRef.current) {
-        gsap.to(progressRef.current, {
-          scaleX: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: true,
-          },
-        });
-      }
-
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // Top scroll progress hairline (only when motion is enabled)
+        if (progressRef.current) {
+          gsap.to(progressRef.current, {
+            scaleX: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: true,
+            },
+          });
+        }
+
         // Pre-hide hero lines until preloader shutters open
         gsap.set(".hero-line", { yPercent: 112, opacity: 0 });
         gsap.set(".hero-reveal", { y: 26, opacity: 0 });
@@ -378,22 +392,24 @@ export default function Home() {
           );
         });
 
-        // GitHub contribution stat count-ups (smooth unhurried tick)
+        // GitHub contribution stat count-ups (reads live data-count at enter time)
         gsap.utils.toArray<HTMLElement>(".stat-counter").forEach((el) => {
-          const target = Number(el.dataset.count ?? 0);
-          const suffix = el.dataset.suffix ?? "";
-          const obj = { val: 0 };
           ScrollTrigger.create({
             trigger: el,
             start: "top 86%",
             once: true,
             onEnter: () => {
+              const target = Number(el.dataset.count ?? 0);
+              const suffix = el.dataset.suffix ?? "";
+              const obj = { val: 0 };
               gsap.to(obj, {
                 val: target,
                 duration: 1.55,
                 ease: "power2.out",
                 onUpdate: () => {
-                  const n = Math.round(obj.val);
+                  const latestTarget = Number(el.dataset.count ?? target);
+                  const ratio = target > 0 ? obj.val / target : 1;
+                  const n = Math.round(latestTarget * ratio);
                   el.textContent =
                     suffix === ""
                       ? n.toLocaleString("en-US")
@@ -517,53 +533,55 @@ export default function Home() {
       className="relative min-h-screen bg-void text-paper transition-colors duration-500"
     >
       <Preloader onComplete={handlePreloaderComplete} />
-      <AmbientField theme={theme} />
-      {/* Zero-blur pure radial ambient glow (butter-smooth 120fps on every GPU) */}
-      <div
-        aria-hidden="true"
-        className="scroll-orb scroll-orb-bg pointer-events-none fixed -right-52 top-[10%] z-0 h-[720px] w-[720px] rounded-full will-change-transform"
-      />
-      <div aria-hidden="true" className="grain-overlay" />
-      <CustomCursor />
+      <div inert={!entered}>
+        <AmbientField theme={theme} />
+        {/* Zero-blur pure radial ambient glow (butter-smooth 120fps on every GPU) */}
+        <div
+          aria-hidden="true"
+          className="scroll-orb scroll-orb-bg pointer-events-none fixed -right-52 top-[10%] z-0 h-[720px] w-[720px] rounded-full will-change-transform"
+        />
+        <div aria-hidden="true" className="grain-overlay" />
+        <CustomCursor />
 
-      <Navbar
-        activeSection={activeSection}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onJump={jumpTo}
-        onOpenPalette={() => setPaletteOpen(true)}
-        progressRef={progressRef}
-      />
+        <Navbar
+          activeSection={activeSection}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onJump={jumpTo}
+          onOpenPalette={() => setPaletteOpen(true)}
+          progressRef={progressRef}
+        />
 
-      <ChapterRail activeSection={activeSection} onJump={jumpTo} />
+        <ChapterRail activeSection={activeSection} onJump={jumpTo} />
 
-      <main id="main" className="relative z-10">
-        <HeroSection entered={entered} onJump={jumpTo} />
-        <KineticBand />
-        <WorkSection onSelectProject={(i) => setSelectedProject(i)} />
-        <ContributionsSection />
-        <StackSection />
-        <AboutSection />
-      </main>
+        <main id="main" className="relative z-10">
+          <HeroSection entered={entered} onJump={jumpTo} />
+          <KineticBand />
+          <WorkSection onSelectProject={(i) => setSelectedProject(i)} />
+          <ContributionsSection />
+          <StackSection />
+          <AboutSection />
+        </main>
 
-      <div className="relative z-10">
-        <ContactFooter onJump={jumpTo} />
+        <div className="relative z-10">
+          <ContactFooter onJump={jumpTo} />
+        </div>
+
+        <ProjectModal
+          selectedIndex={selectedProject}
+          onClose={() => setSelectedProject(null)}
+          onChangeIndex={(i) => setSelectedProject(i)}
+        />
+
+        <CommandPalette
+          open={paletteOpen}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onClose={() => setPaletteOpen(false)}
+          onOpenProject={(i) => setSelectedProject(i)}
+          onJump={jumpTo}
+        />
       </div>
-
-      <ProjectModal
-        selectedIndex={selectedProject}
-        onClose={() => setSelectedProject(null)}
-        onChangeIndex={(i) => setSelectedProject(i)}
-      />
-
-      <CommandPalette
-        open={paletteOpen}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onClose={() => setPaletteOpen(false)}
-        onOpenProject={(i) => setSelectedProject(i)}
-        onJump={jumpTo}
-      />
     </div>
   );
 }

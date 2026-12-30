@@ -65,8 +65,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#060708",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#060708" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f4f0" },
+  ],
+  colorScheme: "dark light",
 };
 
 const personSchema = {
@@ -99,6 +102,11 @@ const themeInitScript = `
     const theme = saved === "light" || saved === "dark" ? saved : "dark";
     document.documentElement.classList.remove("dark", "light");
     document.documentElement.classList.add(theme);
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    metas.forEach((meta) => {
+      meta.removeAttribute("media");
+      meta.setAttribute("content", theme === "light" ? "#f5f4f0" : "#060708");
+    });
   } catch (e) {}
 })();
 `;

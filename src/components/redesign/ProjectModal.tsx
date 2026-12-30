@@ -17,6 +17,8 @@ export default function ProjectModal({
   onChangeIndex,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  const infoScrollRef = useRef<HTMLDivElement>(null);
   const project = selectedIndex !== null ? projects[selectedIndex] : null;
 
   useEffect(() => {
@@ -29,18 +31,12 @@ export default function ProjectModal({
     }
   }, [selectedIndex]);
 
+  // Reset both scroll containers when navigating Prev / Next
   useEffect(() => {
     if (selectedIndex === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        onChangeIndex((selectedIndex + 1) % projects.length);
-      } else if (e.key === "ArrowLeft") {
-        onChangeIndex((selectedIndex - 1 + projects.length) % projects.length);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedIndex, onChangeIndex]);
+    if (bodyScrollRef.current) bodyScrollRef.current.scrollTop = 0;
+    if (infoScrollRef.current) infoScrollRef.current.scrollTop = 0;
+  }, [selectedIndex]);
 
   return (
     <dialog
@@ -51,9 +47,28 @@ export default function ProjectModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
+      onKeyDown={(e) => {
+        if (selectedIndex === null) return;
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const target = e.target as HTMLElement | null;
+        if (
+          target?.closest(
+            'input, textarea, select, video, [contenteditable="true"]',
+          )
+        ) {
+          return;
+        }
+        e.preventDefault();
+        if (e.key === "ArrowRight") {
+          onChangeIndex((selectedIndex + 1) % projects.length);
+        } else {
+          onChangeIndex((selectedIndex - 1 + projects.length) % projects.length);
+        }
+      }}
     >
       {project && selectedIndex !== null && (
         <div
+          ref={bodyScrollRef}
           data-lenis-prevent
           className="grid max-h-[90dvh] grid-cols-1 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden"
         >
@@ -83,7 +98,10 @@ export default function ProjectModal({
           </div>
 
           {/* Info column */}
-          <div className="relative flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:max-h-[90dvh] lg:overflow-y-auto">
+          <div
+            ref={infoScrollRef}
+            className="relative flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:max-h-[90dvh] lg:overflow-y-auto"
+          >
             <button
               type="button"
               onClick={onClose}

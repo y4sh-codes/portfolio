@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import { socialLinks } from "@/data/social";
@@ -13,12 +13,38 @@ type Props = {
 };
 
 export default function ContactFooter({ onJump }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const copyEmail = () => {
-    void navigator.clipboard?.writeText(portfolio.email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const scheduleReset = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setCopyState("idle");
+      timerRef.current = null;
+    }, 1800);
+  };
+
+  const copyEmail = async () => {
+    if (!navigator.clipboard?.writeText) {
+      setCopyState("failed");
+      scheduleReset();
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(portfolio.email);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+    scheduleReset();
   };
 
   return (
@@ -74,14 +100,19 @@ export default function ContactFooter({ onJump }: Props) {
 
             <button
               type="button"
-              onClick={copyEmail}
+              onClick={() => void copyEmail()}
               data-cursor-label="COPY"
               className="glass-pill inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs text-muted transition-colors hover:text-paper"
             >
-              {copied ? (
+              {copyState === "copied" ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-accent" />
                   <span className="text-accent">copied to clipboard</span>
+                </>
+              ) : copyState === "failed" ? (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-muted" />
+                  <span>copy failed — use email link</span>
                 </>
               ) : (
                 <>
