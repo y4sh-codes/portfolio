@@ -143,15 +143,27 @@ export default function AmbientField({ theme }: Props) {
 
       const influence = 210;
       const influenceSq = influence * influence;
-      const activeNodes: { x: number; y: number; energy: number }[] = [];
+      const activeNodes: {
+        x: number;
+        y: number;
+        energy: number;
+        radius: number;
+      }[] = [];
+      const softNodes: {
+        x: number;
+        y: number;
+        energy: number;
+        radius: number;
+      }[] = [];
       const hasScrollWave = scrollEnergy > 0.015;
       const scrollWaveOffset = hasScrollWave ? window.scrollY * 0.0055 : 0;
       const isDark = themeRef.current === "dark";
 
-      // Batch all calm base dots into ONE single GPU fill call (sub-millisecond at 240Hz)
+      // Batch all truly calm dots (energy === 0) into ONE single GPU fill call
+      const baseAlpha = 0.08 + scrollEnergy * 0.06;
       ctx.fillStyle = isDark
-        ? `rgba(255, 255, 255, ${Math.min(0.26, 0.11 + scrollEnergy * 0.06).toFixed(3)})`
-        : `rgba(18, 20, 23, ${Math.min(0.24, 0.14 + scrollEnergy * 0.05).toFixed(3)})`;
+        ? `rgba(255, 255, 255, ${Math.min(0.28, baseAlpha).toFixed(3)})`
+        : `rgba(18, 20, 23, ${Math.min(0.24, baseAlpha * 1.25).toFixed(3)})`;
       ctx.beginPath();
 
       for (let i = 0; i < nodes.length; i++) {
@@ -183,7 +195,10 @@ export default function AmbientField({ theme }: Props) {
         n.y += (targetY - n.y) * 0.11;
 
         if (energy > 0.04) {
-          activeNodes.push({ x: n.x, y: n.y, energy });
+          activeNodes.push({ x: n.x, y: n.y, energy, radius: n.radius });
+        } else if (energy > 0) {
+          // Preserve smooth per-node opacity transition inside the pointer radius
+          softNodes.push({ x: n.x, y: n.y, energy, radius: n.radius });
         } else {
           const r = n.radius * 0.78;
           ctx.moveTo(n.x + r, n.y);
@@ -192,15 +207,27 @@ export default function AmbientField({ theme }: Props) {
       }
       ctx.fill();
 
-      // Render pointer-energized emerald dots (small handful only)
+      // Render transitional nodes inside pointer influence with exact prior formula
+      for (let i = 0; i < softNodes.length; i++) {
+        const s = softNodes[i];
+        const alpha = 0.08 + s.energy * 0.65 + scrollEnergy * 0.06;
+        ctx.fillStyle = isDark
+          ? `rgba(255, 255, 255, ${Math.min(0.28, alpha).toFixed(3)})`
+          : `rgba(18, 20, 23, ${Math.min(0.24, alpha * 1.25).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Render pointer-energized emerald dots preserving per-node radius & scrollEnergy alpha
       for (let i = 0; i < activeNodes.length; i++) {
         const a = activeNodes[i];
-        const alpha = Math.min(0.88, 0.14 + a.energy * 0.68);
+        const alpha = 0.08 + a.energy * 0.65 + scrollEnergy * 0.06;
         ctx.fillStyle = isDark
-          ? `rgba(60, 230, 166, ${alpha.toFixed(3)})`
-          : `rgba(11, 143, 99, ${alpha.toFixed(3)})`;
+          ? `rgba(60, 230, 166, ${Math.min(0.88, alpha).toFixed(3)})`
+          : `rgba(11, 143, 99, ${Math.min(0.82, alpha).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(a.x, a.y, 1.15 + a.energy * 1.45, 0, Math.PI * 2);
+        ctx.arc(a.x, a.y, a.radius + a.energy * 1.25, 0, Math.PI * 2);
         ctx.fill();
       }
 
