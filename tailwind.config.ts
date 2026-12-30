@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,51 +10,69 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      screens: {
-        desktop: "1180px",
-      },
       colors: {
-        ink: "#08090B",
-        carbon: "#101216",
-        paper: "#F5F5F5",
-        muted: "#92969E",
-        accent: "#8AB4F8",
-        highlight: "#DCE7F5",
-        line: "rgba(255,255,255,0.12)",
+        void: "rgb(var(--c-void) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        elevated: "rgb(var(--c-elevated) / <alpha-value>)",
+        paper: "rgb(var(--c-paper) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
+        subtle: "rgb(var(--c-subtle) / <alpha-value>)",
+        accent: "rgb(var(--c-accent) / <alpha-value>)",
+        "accent-dim": "rgb(var(--c-accent-dim) / <alpha-value>)",
+        line: "var(--border)",
+        "line-strong": "var(--border-strong)",
       },
       fontFamily: {
-        sans: ["var(--font-montserrat)", "Montserrat", "system-ui", "sans-serif"],
-        display: ["var(--font-montserrat)", "Montserrat", "system-ui", "sans-serif"],
-      },
-      letterSpacing: {
-        label: "0.28em",
-        wide: "0.16em",
+        // Previous setup was sans: ["Geist", ...] (kept in /public/geist.woff2 for easy revert).
+        sans: [
+          '"Inter"',
+          "Geist",
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "sans-serif",
+        ],
+        display: [
+          '"Space Grotesk"',
+          '"Inter"',
+          "Geist",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
+        mono: [
+          '"JetBrains Mono"',
+          '"Geist Mono"',
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          "monospace",
+        ],
       },
       transitionTimingFunction: {
-        cinematic: "cubic-bezier(0.16, 1, 0.3, 1)",
+        outExpo: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       keyframes: {
-        drift: {
-          "0%, 100%": { transform: "translate3d(0,0,0)" },
-          "50%": { transform: "translate3d(0,-8px,0)" },
+        caret: {
+          "0%, 49%": { opacity: "1" },
+          "50%, 100%": { opacity: "0" },
         },
-        scan: {
-          "0%": { transform: "translateY(-110%)" },
-          "100%": { transform: "translateY(110%)" },
+        marquee: {
+          from: { transform: "translate3d(0, 0, 0)" },
+          to: { transform: "translate3d(-50%, 0, 0)" },
         },
-        dash: {
-          to: { strokeDashoffset: "-24" },
-        },
-        pulseSoft: {
-          "0%, 100%": { opacity: "0.35" },
-          "50%": { opacity: "1" },
+        pulseDot: {
+          "0%, 100%": { transform: "scale(1)", opacity: "0.9" },
+          "50%": { transform: "scale(1.8)", opacity: "0" },
         },
       },
       animation: {
-        drift: "drift 8s ease-in-out infinite",
-        scan: "scan 7s linear infinite",
-        dash: "dash 2.4s linear infinite",
-        "pulse-soft": "pulseSoft 3.2s ease-in-out infinite",
+        caret: "caret 1.1s steps(1, end) infinite",
+        marquee: "marquee 42s linear infinite",
+        "pulse-dot": "pulseDot 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite",
       },
     },
   },

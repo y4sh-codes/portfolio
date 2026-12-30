@@ -1,0 +1,58 @@
+"use client";
+
+const CHAPTERS = [
+  { id: "home", num: "00", label: "Index" },
+  { id: "work", num: "01", label: "Work" },
+  { id: "activity", num: "02", label: "Activity" },
+  { id: "stack", num: "03", label: "Stack" },
+  { id: "about", num: "04", label: "About" },
+  { id: "contact", num: "05", label: "Contact" },
+];
+
+type Props = {
+  activeSection: string;
+  onJump: (id: string) => void;
+};
+
+/**
+ * Minimal right-edge vertical chapter ruler inspired by robinmastromarino.com.
+ * Hidden on smaller viewports to preserve breathing room.
+ */
+export default function ChapterRail({ activeSection, onJump }: Props) {
+  return (
+    <aside
+      aria-label="Chapter progress"
+      className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
+    >
+      {CHAPTERS.map((ch) => {
+        const active = activeSection === ch.id;
+        return (
+          <button
+            key={ch.id}
+            type="button"
+            onClick={() => onJump(ch.id)}
+            aria-label={`Jump to ${ch.label}`}
+            className="group flex items-center gap-2.5 py-0.5"
+          >
+            <span
+              className={`font-mono text-[10px] tracking-[0.14em] transition-all duration-300 ${
+                active
+                  ? "translate-x-0 text-accent opacity-100"
+                  : "translate-x-2 text-subtle opacity-0 group-hover:translate-x-0 group-hover:text-paper group-hover:opacity-100"
+              }`}
+            >
+              {ch.num} {ch.label.toLowerCase()}
+            </span>
+            <span
+              className={`block h-[2px] rounded-full transition-all duration-300 ease-outExpo ${
+                active
+                  ? "w-7 bg-accent"
+                  : "w-3 bg-paper/20 group-hover:w-5 group-hover:bg-paper/55"
+              }`}
+            />
+          </button>
+        );
+      })}
+    </aside>
+  );
+}
